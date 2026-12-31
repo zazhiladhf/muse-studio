@@ -351,36 +351,37 @@ WS     /api/ws                       -> push: quota update, job done, proxy heal
 muse-studio/
 +-- cmd/
 |   +-- server/
-|   |   +-- main.go                 # entry point
+|   |   +-- main.go                 # entry point + static serving + SPA fallback
 |   +-- seed/
-|       +-- main.go                 # import prompt built-in
+|       +-- main.go                 # import prompt built-in (embed)
 +-- internal/
 |   +-- account/
-|   |   +-- manager.go              # CRUD + activate + encrypt
+|   |   +-- manager.go              # CRUD + activate + encrypt + parallel quota poller
 |   |   +-- quota.go                # IsStale, RemainingPct, BestCandidate
 |   |   +-- id.go
 |   +-- proxy/
-|   |   +-- router.go
-|   |   +-- health.go
+|   |   +-- manager.go              # CRUD + health check (TCP dial) + CheckAll parallel
+|   |   +-- id.go
 |   +-- prompt/
-|   |   +-- library.go
+|   |   +-- library.go              # CRUD + Categories + Seed (idempotent)
+|   |   +-- id.go
 |   +-- project/
-|   |   +-- project.go
-|   |   +-- generate.go             # call Muse API
+|   |   +-- project.go              # CRUD + Delete cascade
+|   |   +-- id.go
 |   +-- asset/
-|   |   +-- store.go                # file store (serve via HTTP)
-|   |   +-- thumbnail.go
-|   +-- job/
-|   |   +-- scheduler.go            # Fase 4
+|   |   +-- store.go                # Save (file+DB), Open, Update, Delete
+|   |   +-- id.go
 |   +-- db/
-|   |   +-- db.go
+|   |   +-- db.go                   # SQLite + migration runner
 |   |   +-- time.go
 |   |   +-- migrations/
-|   |   |   +-- 001_init.sql
-|   |   |   +-- 002_jobs.sql
+|   |       +-- 001_init.sql
+|   |       +-- 002_jobs.sql
 |   +-- api/
-|   |   +-- router.go               # chi router
-|   |   +-- handlers.go             # semua endpoint
+|   |   +-- router.go               # chi router + basic auth middleware
+|   |   +-- handlers.go             # account endpoints + writeJSON/writeErr
+|   |   +-- handlers_extra.go       # proxy, prompt, project, asset endpoints
+|   |   +-- middleware.go           # basic auth (bcrypt + constant-time)
 |   |   +-- time.go
 |   |   +-- ws.go                   # websocket hub
 |   +-- muse/
@@ -392,31 +393,42 @@ muse-studio/
 |   +-- src/
 |   |   +-- main.tsx
 |   |   +-- App.tsx
+|   |   +-- types.ts                # Tipe sinkron dengan Go
+|   |   +-- index.css               # Tailwind + dark theme
 |   |   +-- routes/
-|   |   |   +-- accounts.tsx        # daftar akun + quota
-|   |   |   +-- studio.tsx          # prompt + generate
-|   |   |   +-- assets.tsx          # galeri hasil
-|   |   |   +-- settings.tsx        # proxy, backup
-|   |   +-- components/
+|   |   |   +-- Accounts.tsx        # daftar akun + quota + activate
+|   |   |   +-- Studio.tsx          # prompt library + generate
+|   |   |   +-- Assets.tsx          # galeri hasil + rating
+|   |   |   +-- Settings.tsx        # proxy, backup
 |   |   +-- lib/
 |   |   |   +-- api.ts              # fetch wrapper
-|   |   |   +-- ws.ts               # websocket client
-|   |   +-- stores/                 # state (Zustand)
+|   |   |   +-- ws.ts               # websocket client + auto-reconnect
+|   |   +-- stores/
+|   |       +-- useStore.ts         # Zustand store
 |   +-- public/
 |       +-- manifest.json           # PWA manifest
-|       +-- sw.js                   # service worker
+|       +-- sw.js                   # service worker (network-first API)
+|       +-- icon.svg                # App icon
 +-- seed/
-|   +-- prompts.json                # 120+ prompt built-in
-+-- data/                           # runtime (gitignored)
+|   +-- prompts.json                # 25 prompt built-in
++-- data/                           # runtime (gitignored, DI VOLUME)
 |   +-- studio.db
 |   +-- files/                      # gambar & video
 |   +-- backups/
 +-- deploy/
-|   +-- Caddyfile                   # reverse proxy + HTTPS
-|   +-- systemd/muse-studio.service
+|   +-- build-retry.sh              # build di background VPS
+|   +-- pull-and-run2.sh            # pull image dari GHCR + run
+|   +-- rebuild-app.sh              # sync + build
+|   +-- fix-auth.sh                 # regenerate bcrypt hash
+|   +-- check-tunnel.sh             # debug tunnel
++-- .github/workflows/deploy.yml    # GitHub Actions: build arm64 -> GHCR -> deploy
++-- Dockerfile                      # multi-stage: go -> node -> alpine
++-- docker-compose.yml              # app + backup (Caddy dibuang)
 +-- go.mod
 +-- Makefile
 +-- README.md
++-- DEPLOY.md
++-- BLUEPRINT.md
 ```
 
 ### Kenapa Vite + React, bukan Next.js
@@ -438,9 +450,10 @@ State app ini kecil (daftar akun, quota, selected account). Zustand ~1KB, no boi
 | 3 | Rate limit Muse API per team — cukup 15 akun? | **Perlu dites.** Rate limit per team, tapi 15 akun = 15 team = 15x kuota. Cek actual response. |
 | 4 | PWA offline? | **Read-only cache untuk v1.** Kuota & daftar akun bisa di-cache. Generate butuh online. |
 | 5 | Multi-user? | **Single user v1.** Skema sudah support, tapi auth app belum. |
-| 6 | VPS mana? | **Rekomendasi: VPS kecil (1GB RAM) + Caddy.** Caddy auto-HTTPS, single binary, reverse proxy ke Go. systemd untuk restart otomatis. |
-| 7 | Backup ke mana? | **Wajib.** VPS bisa mati. Backup harian: `studio.db` + `files/` -> S3 / Backblaze / rsync ke PC. |
-| 8 | Auth app (login ke Muse Studio)? | **Single user v1 = nggak perlu.** Tapi kalau di internet terbuka, minimal basic auth atau token di URL. Otherwise siapa pun lihat akunmu. |
+| 6 | ~~VPS mana~~ | **Resolved: Armbian aarch64, 1.8GB RAM.** Build Go di VPS = menyiksa (ARM + TLS timeout). **Selalu pull image dari GHCR**, jangan build di VPS. |
+| 7 | Backup ke mana? | **Container `backup` di VPS.** Rotate 7 hari, auto-delete. `studio.db` + `files/` di volume `./data`. |
+| 8 | Auth app | **Basic auth di app (bcrypt).** Cloudflare Tunnel handle HTTPS, app handle auth. Self-contained = bisa jalan tanpa Cloudflare. |
+| 9 | ~~Caddy perlu~~ | **Resolved: dibuang.** Cloudflare Tunnel sudah reverse proxy + HTTPS + CDN. Caddy redundan. App serve sendiri di `:8080`. |
 
 ---
 
@@ -639,4 +652,29 @@ Kalau `./data` nggak di-mount:
 ## Catatan Environment
 
 - Workspace `C:\Users\zazhil\Documents\Default Project` punya attribute **ReadOnly** di folder `Documents`, sehingga write gagal. Project ini hidup di `C:\Users\zazhil\muse-studio` yang writable.
-- **Go belum terinstall** di mesin ini. Perlu install sebelum `go build` bisa jalan.
+- **Go belum terinstall** di PC ini. Build di VPS (ARM) atau GitHub Actions (x86).
+- **Build di VPS = lambat.** ARM + TLS timeout + swap = 15+ menit, sering gagal. **Selalu pull image dari GHCR.**
+- **GitHub Actions sukses build** — image deterministik, bisa di-pull kapan saja.
+
+## Status Implementasi
+
+| Komponen | Status |
+|---|---|
+| Go backend | ✅ 13 file, semua handler implement |
+| React PWA | ✅ 20 file, dark theme + mobile nav |
+| Dockerfile | ✅ Multi-stage, arm64 |
+| docker-compose | ✅ app + backup (Caddy dibuang) |
+| GitHub Actions | ✅ Build arm64 -> GHCR |
+| Cloudflare Tunnel | ✅ -> localhost:8443 (perlu update ke :8080) |
+| VPS deploy | ✅ Pull image = 2 detik |
+| Seed prompt | ✅ 25 prompt built-in |
+| Basic auth | ✅ bcrypt + constant-time |
+| Quota poller | ✅ Parallel goroutine |
+| Static serving | ✅ Go serve + SPA fallback |
+| Projects handler | ✅ CRUD + cascade delete |
+| Assets handler | ✅ Save/Open/Update/Delete |
+| Proxy handler | ✅ CRUD + health check |
+| Prompt handler | ✅ CRUD + Categories |
+| Generate (Muse API) | ⏳ Stub — butuh implement |
+| Cuan dashboard | ⏳ Fase 3 |
+| Batch pipeline | ⏳ Fase 4 |
