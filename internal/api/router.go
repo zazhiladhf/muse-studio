@@ -8,6 +8,7 @@ import (
 
 	"muse-studio/internal/account"
 	"muse-studio/internal/db"
+	"muse-studio/internal/proxy"
 )
 
 func getEnv(key, def string) string {
@@ -27,7 +28,11 @@ func NewRouter(accMgr *account.Manager, database *db.DB) *chi.Mux {
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.Compress(5))
 
-	h := &handlers{accMgr: accMgr, db: database}
+	h := &handlers{
+		accMgr:   accMgr,
+		proxyMgr: proxy.NewManager(database),
+		db:       database,
+	}
 
 	// Basic auth — proteksi semua endpoint kecuali /api/health.
 	// Cloudflare Tunnel sudah handle HTTPS, tapi auth tetap di app
