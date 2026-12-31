@@ -9,7 +9,10 @@ export default function Assets() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    // TODO: fetch dari API
+    // Backend belum serve list global assets — stub.
+    // Saat API siap: setAssets(await assetsApi.list())
+    setAssets([])
+    setError(null)
     setLoading(false)
   }, [])
 
