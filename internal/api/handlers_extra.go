@@ -2,10 +2,13 @@ package api
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
 
+	"muse-studio/internal/asset"
+	"muse-studio/internal/project"
 	"muse-studio/internal/prompt"
 	"muse-studio/internal/proxy"
 )
@@ -230,50 +233,174 @@ func (h *handlers) promptCategories(w http.ResponseWriter, r *http.Request) {
 // --- Projects ---
 
 func (h *handlers) listProjects(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, []any{})
+	projects, err := h.projMgr.List(r.Context())
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, projects)
 }
 
 func (h *handlers) getProject(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"id": chi.URLParam(r, "id")})
+	p, err := h.projMgr.Get(r.Context(), chi.URLParam(r, "id"))
+	if err != nil {
+		if err == project.ErrNotFound {
+			writeErr(w, http.StatusNotFound, "project not found")
+			return
+		}
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
 }
 
 func (h *handlers) createProject(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusCreated, map[string]any{"id": "new"})
+	var req struct {
+		Name        string  `json:"name"`
+		Description *string `json:"description"`
+		AccountID   *string `json:"accountId"`
+		PromptID    *string `json:"promptId"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "bad json")
+		return
+	}
+	if req.Name == "" {
+		writeErr(w, http.StatusBadRequest, "name required")
+		return
+	}
+
+	p, err := h.projMgr.Create(r.Context(), project.Project{
+		Name:        req.Name,
+		Description: req.Description,
+		AccountID:   req.AccountID,
+		PromptID:    req.PromptID,
+	})
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, p)
 }
 
 func (h *handlers) updateProject(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"id": chi.URLParam(r, "id")})
+	id := chi.URLParam(r, "id")
+
+	var req struct {
+		Name        *string `json:"name"`
+		Description *string `json:"description"`
+		Status      *string `json:"status"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "bad json")
+		return
+	}
+
+	patch := project.ProjectPatch{
+		Name:        req.Name,
+		Description: req.Description,
+		Status:      req.Status,
+	}
+
+	if err := h.projMgr.Update(r.Context(), id, patch); err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	p, err := h.projMgr.Get(r.Context(), id)
+	if err != nil {
+		writeErr(w, http.StatusNotFound, "project not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
 }
 
 func (h *handlers) deleteProject(w http.ResponseWriter, r *http.Request) {
+	if err := h.projMgr.Delete(r.Context(), chi.URLParam(r, "id")); err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *handlers) projectAssets(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, []any{})
+	assets, err := h.assetStore.List(r.Context(), chi.URLParam(r, "id"))
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, assets)
 }
 
 func (h *handlers) generate(w http.ResponseWriter, r *http.Request) {
+	// TODO: call Muse API (image/video generation)
 	writeJSON(w, http.StatusAccepted, map[string]any{"status": "generating"})
 }
 
 // --- Assets ---
 
 func (h *handlers) getAsset(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"id": chi.URLParam(r, "id")})
+	a, err := h.assetStore.Get(r.Context(), chi.URLParam(r, "id"))
+	if err != nil {
+		if err == asset.ErrNotFound {
+			writeErr(w, http.StatusNotFound, "asset not found")
+			return
+		}
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, a)
 }
 
 func (h *handlers) updateAsset(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"id": chi.URLParam(r, "id")})
+	id := chi.URLParam(r, "id")
+
+	var req struct {
+		Rating    *int    `json:"rating"`
+		PostedURL *string `json:"postedUrl"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "bad json")
+		return
+	}
+
+	patch := asset.AssetPatch{
+		Rating:    req.Rating,
+		PostedURL: req.PostedURL,
+	}
+
+	if err := h.assetStore.Update(r.Context(), id, patch); err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	a, err := h.assetStore.Get(r.Context(), id)
+	if err != nil {
+		writeErr(w, http.StatusNotFound, "asset not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, a)
 }
 
 func (h *handlers) deleteAsset(w http.ResponseWriter, r *http.Request) {
+	if err := h.assetStore.Delete(r.Context(), chi.URLParam(r, "id")); err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *handlers) assetFile(w http.ResponseWriter, r *http.Request) {
-	// TODO: serve file dari file store
-	w.WriteHeader(http.StatusNotImplemented)
+	f, a, err := h.assetStore.Open(r.Context(), chi.URLParam(r, "id"))
+	if err != nil {
+		writeErr(w, http.StatusNotFound, "asset not found")
+		return
+	}
+	defer f.Close()
+
+	w.Header().Set("Content-Type", a.Mime)
+	w.Header().Set("Content-Disposition", `inline; filename="`+a.Filename+`"`)
+	io.Copy(w, f)
 }
 
 func (h *handlers) assetThumbnail(w http.ResponseWriter, r *http.Request) {

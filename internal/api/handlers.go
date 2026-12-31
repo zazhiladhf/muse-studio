@@ -7,16 +7,20 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"muse-studio/internal/account"
+	"muse-studio/internal/asset"
 	"muse-studio/internal/db"
+	"muse-studio/internal/project"
 	"muse-studio/internal/prompt"
 	"muse-studio/internal/proxy"
 )
 
 type handlers struct {
-	accMgr    *account.Manager
-	proxyMgr  *proxy.Manager
-	promptLib *prompt.Library
-	db        *db.DB
+	accMgr     *account.Manager
+	proxyMgr   *proxy.Manager
+	promptLib  *prompt.Library
+	projMgr    *project.Manager
+	assetStore *asset.Store
+	db         *db.DB
 }
 
 // writeJSON sends v as JSON with the given status.

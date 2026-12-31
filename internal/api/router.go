@@ -7,7 +7,9 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"muse-studio/internal/account"
+	"muse-studio/internal/asset"
 	"muse-studio/internal/db"
+	"muse-studio/internal/project"
 	"muse-studio/internal/prompt"
 	"muse-studio/internal/proxy"
 )
@@ -29,11 +31,15 @@ func NewRouter(accMgr *account.Manager, database *db.DB) *chi.Mux {
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.Compress(5))
 
+	filesPath := getenv("FILES_PATH", "./data/files")
+
 	h := &handlers{
-		accMgr:    accMgr,
-		proxyMgr:  proxy.NewManager(database),
-		promptLib: prompt.NewLibrary(database),
-		db:        database,
+		accMgr:     accMgr,
+		proxyMgr:   proxy.NewManager(database),
+		promptLib:  prompt.NewLibrary(database),
+		projMgr:    project.NewManager(database),
+		assetStore: asset.NewStore(database, filesPath),
+		db:         database,
 	}
 
 	// Basic auth — proteksi semua endpoint kecuali /api/health.
