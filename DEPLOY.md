@@ -54,49 +54,62 @@ Edit `.env` dengan hasil generate.
 
 ---
 
-## Step 3 — Setup domain
+## Step 3 — Setup Cloudflare Tunnel
 
-Di DNS provider:
+App ini tidak pakai Caddy. **Cloudflare Tunnel** yang handle:
+- Reverse proxy → `localhost:8080`
+- HTTPS (Let's Encrypt via Cloudflare)
+- CDN gratis
+- DDoS protection
 
-```
-Type: A
-Name: studio  (atau subdomain pilihanmu)
-Value: <IP VPS>
-TTL: 300
-```
+**Setup:**
+1. Buka https://one.dash.cloudflare.com
+2. Networks → Tunnels → pilih tunnel-mu
+3. **Public Hostname** → Add:
+   - Subdomain: `studio`
+   - Domain: `zazhil.my.id`
+   - Type: HTTP
+   - URL: `localhost:8080`
+4. Save
 
-Lalu edit `deploy/Caddyfile`:
+**DNS:** Cloudflare Tunnel otomatis handle DNS. Tidak perlu A record manual.
 
-```
-studio.domainku.com {     # ← ganti
-    ...
-    basicauth {
-        zazhil ${{BASIC_AUTH_HASH}}
-    }
-}
-```
+> **Catatan:** Caddy pernah dipakai, lalu dibuang karena redundan dengan Tunnel.
+> Kalau kamu lihat referensi Caddy di DEPLOY.md lama, abaikan saja.
 
 ---
 
-## Step 4 — Build & jalankan
+## Step 4 — Deploy (pull image, JANGAN build di VPS)
 
 ```bash
 cd ~/muse-studio
-
-# Build
-docker compose build
-
-# Jalankan
-docker compose up -d
-
-# Cek
-docker compose ps
-docker compose logs -f
+bash deploy/pull-and-run2.sh
 ```
+
+Script ini:
+1. Login GHCR
+2. Pull image terbaru
+3. Update `docker-compose.yml` ke image pulled
+4. `docker compose up -d --force-recreate`
+5. Tunggu health check
+6. Test endpoint
+
+**Kenapa pull, bukan build?** Build Go di ARM + swap = 15 menit, sering TLS timeout.
+Pull image dari GHCR = 2 detik. GitHub Actions yang build (x86, 7GB RAM).
 
 ---
 
-## Step 5 — Verifikasi
+## Step 5 — Seed prompt
+
+```bash
+docker compose exec -T app ./muse-seed
+```
+
+Import 25 prompt built-in (idempotent — aman dijalankan ulang).
+
+---
+
+## Step 6 — Verifikasi
 
 ```bash
 # Health check
@@ -105,11 +118,12 @@ curl http://localhost:8080/api/health
 # Cek data persisten
 docker compose exec app ls -la /data
 
-# Cek dari luar
-curl https://studio.domainku.com/api/health
+# Cek dari luar (lewat tunnel)
+curl https://studio.zazhil.my.id/api/health
+curl -u zazhil:muse2026 https://studio.zazhil.my.id/
 ```
 
-Buka `https://studio.domainku.com` di browser.
+Buka `https://studio.zazhil.my.id` di browser.
 
 ---
 
@@ -209,20 +223,22 @@ docker compose exec app ls /data
 Kalau kosong, volume belum benar. Cek `docker-compose.yml`.
 
 ### HTTPS tidak jalan
-Caddy butuh port 80 & 443 terbuka di firewall:
-```bash
-sudo ufw allow 80
-sudo ufw allow 443
-```
+Cloudflare Tunnel yang handle HTTPS, bukan Caddy. Cek:
+1. Tunnel status di dashboard = healthy
+2. Public Hostname → URL = `localhost:8080`
+3. Cloudflare proxy = ON (orange cloud)
 
 ### WebSocket disconnect
-Caddy harus forward upgrade header. Cek `deploy/Caddyfile` — blok `@ws` harus ada.
+Cloudflare Tunnel support WebSocket otomatis. Kalau putus, cek:
+- `web/src/lib/ws.ts` — auto-reconnect
+- Cloudflare dashboard → Tunnel → metrics
 
 ---
 
 ## Catatan
 
 - **`./data` di volume** — kalau tidak, `docker compose down` = semua akun hilang
-- **`127.0.0.1:8080`** — app tidak exposed langsung, Caddy satu pintu
+- **`127.0.0.1:8080`** — app tidak exposed langsung, Tunnel satu pintu
 - **`CGO_ENABLED=0`** — static binary, jalan di alpine, image < 50MB
 - **Backup otomatis** — container `backup` jalan tiap 24 jam, rotate 7 hari
+- **Selalu pull image** — jangan build di VPS. GitHub Actions yang build.
