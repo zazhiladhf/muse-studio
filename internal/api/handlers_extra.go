@@ -238,6 +238,9 @@ func (h *handlers) listProjects(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	if projects == nil {
+		projects = []project.Project{}
+	}
 	writeJSON(w, http.StatusOK, projects)
 }
 
@@ -338,6 +341,19 @@ func (h *handlers) generate(w http.ResponseWriter, r *http.Request) {
 }
 
 // --- Assets ---
+
+func (h *handlers) listAssets(w http.ResponseWriter, r *http.Request) {
+	projectID := r.URL.Query().Get("project")
+	assets, err := h.assetStore.List(r.Context(), projectID)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if assets == nil {
+		assets = []asset.Asset{}
+	}
+	writeJSON(w, http.StatusOK, assets)
+}
 
 func (h *handlers) getAsset(w http.ResponseWriter, r *http.Request) {
 	a, err := h.assetStore.Get(r.Context(), chi.URLParam(r, "id"))

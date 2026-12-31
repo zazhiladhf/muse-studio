@@ -112,6 +112,8 @@ func NewRouter(accMgr *account.Manager, database *db.DB) *chi.Mux {
 		})
 
 		// Assets
+		r.Get("/assets", h.listAssets)
+
 		r.Route("/assets/{id}", func(r chi.Router) {
 			r.Get("/", h.getAsset)
 			r.Patch("/", h.updateAsset)
