@@ -492,7 +492,26 @@ App ini berhasil kalau:
 
 ---
 
-## 11. Docker
+## 11. Deploy: Cloudflare Tunnel + Docker
+
+```
+Cloudflare Tunnel (HTTPS + CDN gratis)
+        │
+        ▼
+   Go App :8080 (localhost only)
+   ├── Basic auth (bcrypt)
+   ├── React build + SPA fallback
+   ├── API + WebSocket
+   └── SQLite + File Store (volume)
+```
+
+**Kenapa tanpa Caddy?** Cloudflare Tunnel sudah reverse proxy + HTTPS + CDN. Caddy redundan. Satu container kurang = lebih sedikit moving parts.
+
+**Kenapa basic auth di app, bukan Cloudflare Access?** App harus bisa jalan tanpa Cloudflare juga (dev, backup, testing). Auth di app = self-contained.
+
+---
+
+## 12. Docker
 
 ### Kenapa Docker
 
@@ -549,34 +568,22 @@ services:
     restart: unless-stopped
     environment:
       - MUSE_ENCRYPTION_KEY=${MUSE_ENCRYPTION_KEY}
+      - BASIC_AUTH_USER=${BASIC_AUTH_USER:-zazhil}
+      - BASIC_AUTH_HASH=${BASIC_AUTH_HASH}
       - DB_PATH=/data/studio.db
       - FILES_PATH=/data/files
+      - WEB_DIR=/app/web/dist
       - PORT=8080
     volumes:
       - ./data:/data              # SQLite + gambar/video PERSISTEN
     ports:
-      - "127.0.0.1:8080:8080"     # hanya lewat Caddy
+      - "127.0.0.1:8080:8080"     # localhost only — Tunnel handle publik
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/health"]
       interval: 30s
       timeout: 3s
       retries: 3
-      start_period: 5s
-
-  caddy:
-    image: caddy:2-alpine
-    container_name: muse-caddy
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      app:
-        condition: service_healthy
+      start_period: 10s
 
   backup:
     image: alpine:3.21
@@ -584,59 +591,18 @@ services:
     restart: unless-stopped
     volumes:
       - ./data:/data
-      - ./data/backups:/backups
     command: >
       sh -c "while true; do
         ts=$$(date +%Y%m%d-%H%M%S);
-        tar czf /backups/studio-$$ts.tar.gz /data/studio.db /data/files;
-        find /backups -name 'studio-*.tar.gz' -mtime +7 -delete;
+        tar czf /data/backups/studio-$$ts.tar.gz /data/studio.db /data/files;
+        find /data/backups -name 'studio-*.tar.gz' -mtime +7 -delete;
         sleep 86400;
       done"
-
-volumes:
-  caddy_data:
-  caddy_config:
 ```
 
-**Kenapa `127.0.0.1:8080`?** App nggak diekspos langsung ke internet. Caddy yang handle traffic. Satu pintu masuk = satu tempat setup TLS + WebSocket.
+**Kenapa `127.0.0.1:8080`?** Cloudflare Tunnel yang handle traffic publik. App tidak exposed langsung ke internet.
 
-**Kenapa `condition: service_healthy`?** Caddy nggak start sebelum app siap.
-
-### Caddyfile
-
-```
-muse.yourdomain.com {
-    encode gzip
-
-    # WebSocket upgrade
-    @ws {
-        header Upgrade websocket
-    }
-    handle @ws {
-        reverse_proxy /api/ws app:8080
-    }
-
-    # Static React build
-    handle /assets/* {
-        root * /srv
-        file_server
-        header /assets/* Cache-Control "public, max-age=31536000, immutable"
-    }
-
-    # API + SPA fallback
-    handle {
-        reverse_proxy app:8080
-        try_files {path} /index.html
-    }
-
-    # Basic auth (single user)
-    basicauth {
-        zazhil ${BASIC_AUTH_HASH}
-    }
-}
-```
-
-**Kenapa Caddy, bukan Nginx?** Auto-HTTPS (Let's Encrypt), WebSocket upgrade built-in, config 10x lebih pendek, single binary. Nginx butuh certbot + manual reload.
+**Kenapa backup container terpisah?** Backup nggak ganggu app. Jalan sendiri, rotate 7 hari, auto-delete.
 
 ### .dockerignore
 

@@ -6,6 +6,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"muse-studio/internal/prompt"
 	"muse-studio/internal/proxy"
 )
 
