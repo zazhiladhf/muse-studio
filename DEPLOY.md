@@ -145,14 +145,25 @@ docker compose exec app tar czf /data/backups/manual.tar.gz /data/studio.db /dat
 | Hostname | `armbian` |
 | Arch | `aarch64` — image harus `linux/arm64` |
 | OS | Armbian 26.11 (Ubuntu 24.04) |
-| RAM | 1.8GB total, **462MB available** — mepet |
-| Swap | 900MB zram, **132MB free** |
+| RAM | 1.8GB total — **tambah 2GB swap** sebelum build |
 | Disk | 29GB, 6.4GB free (78% used) |
 | Port 80 | Dipakai Nginx (BT Panel) |
-| Port 8443 | **Caddy di sini** |
+| Tunnel | **Cloudflare** → `localhost:8080` |
+| Domain | `studio.zazhil.my.id` |
+| Auth | `zazhil` / `muse2026` |
 | Existing | 3 container geez-oud-controller sudah jalan |
 
-**Build lambat** — ARM + swap kecil. Jangan panik kalau 5-10 menit.
+**Build lambat** — ARM + swap kecil. 10-15 menit itu normal.
+
+### Cloudflare Tunnel
+
+Tunnel pakai **token** (`/etc/cloudflared/token`), jadi ingress dikonfigurasi
+dari dashboard Cloudflare, bukan config file lokal.
+
+**PENTING:** Kalau Caddy dibuang, update tunnel ke `localhost:8080`:
+1. Buka https://one.dash.cloudflare.com
+2. Pilih tunnel → **Public Hostname**
+3. Ubah URL dari `localhost:8443` ke `localhost:8080`
 
 ---
 

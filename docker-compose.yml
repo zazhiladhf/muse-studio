@@ -17,6 +17,10 @@ services:
     ports:
       # Bind localhost — Cloudflare Tunnel yang handle traffic publik.
       # App tidak exposed langsung ke internet.
+      #
+      # PENTING: Cloudflare Tunnel sekarang mengarah ke :8443 (Caddy).
+      # Setelah Caddy dibuang, ubah tunnel ke :8080 di dashboard Cloudflare,
+      # ATAU jalankan `docker compose up -d` dan update tunnel manual.
       - "127.0.0.1:8080:8080"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/health"]
