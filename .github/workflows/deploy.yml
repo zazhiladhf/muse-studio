@@ -63,6 +63,10 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
             cd ~/muse-studio
+            # Login ke GHCR supaya bisa pull package private
+            echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u zazhiladhf --password-stdin
+            # Pakai image yang sudah di-build, bukan build ulang
+            sed -i 's/^    build: \.$/    # build: ./' docker-compose.yml
             docker compose pull
             docker compose up -d
             docker image prune -f

@@ -256,9 +256,30 @@ func (m *Manager) RefreshQuota(ctx context.Context, id string) (*QuotaSnapshot, 
 		return nil, errors.New("no access token")
 	}
 
-	snap, err := muse.FetchQuota(ctx, token)
+	msnap, err := muse.FetchQuota(ctx, token)
 	if err != nil {
 		return nil, err
+	}
+
+	// Konversi muse.Snapshot -> account.QuotaSnapshot.
+	// Muse mengirim pointer yang bisa nil (subs_usage di-omit saat window idle),
+	// jadi cek dulu sebelum akses.
+	qs := QuotaSnapshot{
+		TierName: msnap.TierName(),
+	}
+	if msnap.SubsUsage != nil {
+		if msnap.SubsUsage.Window != nil {
+			pct := msnap.SubsUsage.Window.UsedPercent
+			resets := msnap.SubsUsage.Window.ResetsAt
+			qs.WindowPct = &pct
+			qs.WindowResetsAt = &resets
+		}
+		if msnap.SubsUsage.Weekly != nil {
+			pct := msnap.SubsUsage.Weekly.UsedPercent
+			resets := msnap.SubsUsage.Weekly.ResetsAt
+			qs.WeeklyPct = &pct
+			qs.WeeklyResetsAt = &resets
+		}
 	}
 
 	now := time.Now().Unix()
@@ -273,16 +294,16 @@ func (m *Manager) RefreshQuota(ctx context.Context, id string) (*QuotaSnapshot, 
 			updated_at = ?
 		WHERE id = ?
 	`,
-		snap.TierName,
-		snap.WindowPct, snap.WindowResetsAt,
-		snap.WeeklyPct, snap.WeeklyResetsAt,
+		qs.TierName,
+		qs.WindowPct, qs.WindowResetsAt,
+		qs.WeeklyPct, qs.WeeklyResetsAt,
 		now, now, id,
 	)
 	if err != nil {
 		return nil, err
 	}
 
-	return &snap, nil
+	return &qs, nil
 }
 
 // RefreshAllQuotas polls every account in parallel.
@@ -427,12 +448,13 @@ type QuotaSnapshot struct {
 func (m *Manager) scan(rows *sql.Rows) (Account, error) {
 	var a Account
 	var (
-		email, tier, apiKey, proxyID sql.NullString
-		apiKeyEnc                    sql.NullString
-		windowPct, weeklyPct         sql.NullInt64
-		windowResets, weeklyResets   sql.NullInt64
-		checkedAt, lastUsed          sql.NullInt64
-		active                       int
+		email, tier, proxyID sql.NullString
+		tokenEnc, apiKeyEnc  sql.NullString
+		windowPct, weeklyPct sql.NullInt64
+		windowResets         sql.NullInt64
+		weeklyResets         sql.NullInt64
+		checkedAt, lastUsed  sql.NullInt64
+		active               int
 	)
 
 	err := rows.Scan(
@@ -447,7 +469,7 @@ func (m *Manager) scan(rows *sql.Rows) (Account, error) {
 		return Account{}, err
 	}
 
-	token, err := m.decrypt(tokenEnc)
+	token, err := m.decrypt(tokenEnc.String)
 	if err != nil {
 		return Account{}, fmt.Errorf("decrypt token for %s: %w", a.ID, err)
 	}
