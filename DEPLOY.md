@@ -155,7 +155,7 @@ docker compose exec app tar czf /data/backups/manual.tar.gz /data/studio.db /dat
 
 | Item | Nilai |
 |---|---|
-| Host | `192.168.8.119` (user: `root`) |
+| Host | `192.168.8.119` (user: `root`) — **IP privat LAN** |
 | Hostname | `armbian` |
 | Arch | `aarch64` — image harus `linux/arm64` |
 | OS | Armbian 26.11 (Ubuntu 24.04) |
@@ -167,7 +167,25 @@ docker compose exec app tar czf /data/backups/manual.tar.gz /data/studio.db /dat
 | Auth | `zazhil` / `muse2026` |
 | Existing | 3 container geez-oud-controller sudah jalan |
 
-**Build lambat** — ARM + swap kecil. 10-15 menit itu normal.
+### Kenapa deploy job GitHub Actions selalu gagal?
+
+`appleboy/ssh-action` connect ke VPS dari **Azure eastus2** (GitHub runner).
+Tapi VPS di **LAN** (`192.168.8.119`) — IP privat, nggak reachable dari internet.
+
+```
+GitHub Actions (Azure) ──✗──> 192.168.8.119  (LAN, privat)
+PC kamu (LAN)         ──✓──> 192.168.8.119
+```
+
+**Solusi:** deploy manual dari PC setelah build sukses:
+
+```bash
+ssh root@192.168.8.119 "cd ~/muse-studio && bash deploy/pull-and-run2.sh"
+```
+
+Atau kalau VPS punya Tailscale/public IP, tambah `known_hosts` + pakai itu.
+
+**Build lambat** — ARM + swap kecil. 10-15 menit itu normal. Tapi kita nggak build di VPS lagi — pull image dari GHCR = 2 detik.
 
 ### Cloudflare Tunnel
 
