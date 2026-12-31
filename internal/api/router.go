@@ -8,6 +8,7 @@ import (
 
 	"muse-studio/internal/account"
 	"muse-studio/internal/db"
+	"muse-studio/internal/prompt"
 	"muse-studio/internal/proxy"
 )
 
@@ -29,9 +30,10 @@ func NewRouter(accMgr *account.Manager, database *db.DB) *chi.Mux {
 	r.Use(middleware.Compress(5))
 
 	h := &handlers{
-		accMgr:   accMgr,
-		proxyMgr: proxy.NewManager(database),
-		db:       database,
+		accMgr:    accMgr,
+		proxyMgr:  proxy.NewManager(database),
+		promptLib: prompt.NewLibrary(database),
+		db:        database,
 	}
 
 	// Basic auth — proteksi semua endpoint kecuali /api/health.

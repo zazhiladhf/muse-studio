@@ -116,32 +116,114 @@ func (h *handlers) proxyHealth(w http.ResponseWriter, r *http.Request) {
 // --- Prompts ---
 
 func (h *handlers) listPrompts(w http.ResponseWriter, r *http.Request) {
-	// TODO: implement
-	writeJSON(w, http.StatusOK, []any{})
+	category := r.URL.Query().Get("category")
+	prompts, err := h.promptLib.List(r.Context(), category)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, prompts)
 }
 
 func (h *handlers) getPrompt(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"id": chi.URLParam(r, "id")})
+	p, err := h.promptLib.Get(r.Context(), chi.URLParam(r, "id"))
+	if err != nil {
+		if err == prompt.ErrNotFound {
+			writeErr(w, http.StatusNotFound, "prompt not found")
+			return
+		}
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
 }
 
 func (h *handlers) createPrompt(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusCreated, map[string]any{"id": "new"})
+	var req struct {
+		Title     string   `json:"title"`
+		Body      string   `json:"body"`
+		Category  string   `json:"category"`
+		Variables []string `json:"variables"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "bad json")
+		return
+	}
+	if req.Title == "" || req.Body == "" {
+		writeErr(w, http.StatusBadRequest, "title and body required")
+		return
+	}
+
+	p, err := h.promptLib.Create(r.Context(), prompt.Prompt{
+		Title:     req.Title,
+		Body:      req.Body,
+		Category:  req.Category,
+		Variables: req.Variables,
+	})
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, p)
 }
 
 func (h *handlers) updatePrompt(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"id": chi.URLParam(r, "id")})
+	id := chi.URLParam(r, "id")
+
+	var req struct {
+		Title     *string   `json:"title"`
+		Body      *string   `json:"body"`
+		Category  *string   `json:"category"`
+		Variables []string  `json:"variables"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "bad json")
+		return
+	}
+
+	patch := prompt.PromptPatch{
+		Title:     req.Title,
+		Body:      req.Body,
+		Category:  req.Category,
+		Variables: req.Variables,
+	}
+
+	if err := h.promptLib.Update(r.Context(), id, patch); err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	p, err := h.promptLib.Get(r.Context(), id)
+	if err != nil {
+		writeErr(w, http.StatusNotFound, "prompt not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
 }
 
 func (h *handlers) deletePrompt(w http.ResponseWriter, r *http.Request) {
+	if err := h.promptLib.Delete(r.Context(), chi.URLParam(r, "id")); err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *handlers) usePrompt(w http.ResponseWriter, r *http.Request) {
+	if err := h.promptLib.Use(r.Context(), chi.URLParam(r, "id")); err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *handlers) promptCategories(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, []string{"affiliate", "hook", "cta", "review", "unboxing"})
+	cats, err := h.promptLib.Categories(r.Context())
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, cats)
 }
 
 // --- Projects ---
