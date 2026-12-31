@@ -11,7 +11,9 @@ import (
 )
 
 // NewRouter builds the HTTP router with all endpoints.
-func NewRouter(accMgr *account.Manager, database *db.DB) http.Handler {
+// Returns *chi.Router (not http.Handler) so callers can mount static
+// file serving and SPA fallback on top.
+func NewRouter(accMgr *account.Manager, database *db.DB) *chi.Mux {
 	r := chi.NewRouter()
 
 	r.Use(middleware.Logger)
