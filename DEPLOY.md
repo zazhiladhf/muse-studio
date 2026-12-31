@@ -137,10 +137,44 @@ docker compose exec app tar czf /data/backups/manual.tar.gz /data/studio.db /dat
 
 ---
 
+## Catatan VPS Ini
+
+| Item | Nilai |
+|---|---|
+| Host | `192.168.8.119` (user: `root`) |
+| Hostname | `armbian` |
+| Arch | `aarch64` — image harus `linux/arm64` |
+| OS | Armbian 26.11 (Ubuntu 24.04) |
+| RAM | 1.8GB total, **462MB available** — mepet |
+| Swap | 900MB zram, **132MB free** |
+| Disk | 29GB, 6.4GB free (78% used) |
+| Port 80 | Dipakai Nginx (BT Panel) |
+| Port 8443 | **Caddy di sini** |
+| Existing | 3 container geez-oud-controller sudah jalan |
+
+**Build lambat** — ARM + swap kecil. Jangan panik kalau 5-10 menit.
+
+---
+
 ## Troubleshooting
 
 ### "Permission denied (publickey)"
 SSH key belum terinstall di VPS. Lihat bagian atas file ini.
+
+### "/go.sum: not found" saat build
+`go.mod` ditulis manual tanpa generate `go.sum`. Fix: `COPY . .` dulu, lalu `go mod tidy` di stage build (sudah di Dockerfile).
+
+### "npm ci needs package-lock.json"
+`spackage.json` manual tanpa lockfile. Fix: pakai `npm install`, bukan `npm ci`.
+
+### Build OOM (exit code 137)
+RAM habis. Tambah swap:
+```bash
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+```
 
 ### "Port 80/443 already in use"
 Ada service lain pakai port. Cek:

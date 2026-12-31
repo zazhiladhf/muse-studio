@@ -58,6 +58,16 @@ cmd/server/       Entry point
 internal/         Business logic
 web/              Frontend (React + Vite)
 deploy/           Caddyfile
+.github/          GitHub Actions deploy
 data/             Runtime (db, files, backups) — DI VOLUME
 seed/             Prompt built-in
 ```
+
+## Deploy
+
+Lihat `DEPLOY.md`.
+
+**VPS:** Armbian (aarch64) · Docker 29 · 1.8GB RAM
+**Domain:** zazhil.my.id
+**Akses:** port 8443 (Nginx BT Panel di port 80)
+**CI/CD:** GitHub Actions → build linux/arm64 → GHCR → deploy
