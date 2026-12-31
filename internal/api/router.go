@@ -1,12 +1,21 @@
 package api
 
 import (
+	"os"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
 	"muse-studio/internal/account"
 	"muse-studio/internal/db"
 )
+
+func getEnv(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}
 
 // NewRouter builds the HTTP router with all endpoints.
 // Returns *chi.Router (not http.Handler) so callers can mount static
@@ -19,6 +28,13 @@ func NewRouter(accMgr *account.Manager, database *db.DB) *chi.Mux {
 	r.Use(middleware.Compress(5))
 
 	h := &handlers{accMgr: accMgr, db: database}
+
+	// Basic auth — proteksi semua endpoint kecuali /api/health.
+	// Cloudflare Tunnel sudah handle HTTPS, tapi auth tetap di app
+	// supaya app bisa jalan tanpa Cloudflare juga.
+	if auth := NewBasicAuth(getEnv("BASIC_AUTH_USER", "zazhil"), getEnv("BASIC_AUTH_HASH", "")); auth.Hash != "" {
+		r.Use(auth.Wrap)
+	}
 
 	r.Route("/api", func(r chi.Router) {
 		// System
