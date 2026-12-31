@@ -10,6 +10,10 @@ ENV GOMAXPROCS=1 \
 # Copy source dulu — go mod tidy butuh source untuk resolve import
 COPY . .
 
+# cmd/seed pakai //go:embed prompts.json, tapi file ada di seed/.
+# Copy ke cmd/seed/ supaya embed menemukan.
+RUN cp seed/prompts.json cmd/seed/prompts.json
+
 # `go mod tidy` membaca import di source, lebih akurat dari `go mod download`.
 # Retry 3x karena TLS handshake timeout sering terjadi di koneksi lambat.
 RUN for i in 1 2 3; do \

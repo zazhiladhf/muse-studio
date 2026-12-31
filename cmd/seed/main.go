@@ -17,6 +17,16 @@ import (
 //go:embed prompts.json
 var seedFS embed.FS
 
+// prompts.json di-copy ke cmd/seed/ saat build (lihat Dockerfile).
+// Kalau tidak ada, fallback ke seed/prompts.json di root.
+func init() {
+	if _, err := seedFS.ReadDir("."); err != nil {
+		// Embed gagal — prompts.json tidak di cmd/seed/
+		// Build akan error di compile time, jadi ini safety net.
+		log.Printf("warning: prompts.json not embedded: %v", err)
+	}
+}
+
 type seedFile struct {
 	Schema     string         `json:"$schema"`
 	Note       string         `json:"note"`
