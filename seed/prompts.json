@@ -1,0 +1,157 @@
+{
+  "$schema": "Prompt library untuk Muse Studio. Di-import saat first run via `make seed`.",
+  "note": "Body pakai {{variable}} — app render form otomatis.",
+  "categories": ["affiliate", "hook", "cta", "review", "unboxing", "storytelling", "comparison", "tutorial"],
+  "prompts": [
+    {
+      "title": "Hook 3 Detik Pertama",
+      "body": "Buat hook video vertikal 3 detik untuk produk {{product}}.\n\nTarget: {{audience}}\nPlatform: {{platform}}\n\nHook harus:\n- Bikin orang berhenti scroll\n- Bangun rasa penasaran dalam 1 kalimat\n- Tidak clickbait berlebihan\n\nBeri 5 variasi hook dengan pendekatan berbeda.",
+      "category": "hook",
+      "variables": ["product", "audience", "platform"]
+    },
+    {
+      "title": "Review Jujur Affiliate",
+      "body": "Tulis review affiliate untuk {{product}}.\n\nNiche: {{niche}}\nHarga: {{price}}\n\nStruktur:\n1. Masalah yang diselesaikan produk ini\n2. Pengalaman pakai nyata (3 poin)\n3. Kekurangan yang jujur\n4. Untuk siapa produk ini\n5. CTA ke link affiliate\n\nNada: {{tone}} — jangan jualan keras.",
+      "category": "review",
+      "variables": ["product", "niche", "price", "tone"]
+    },
+    {
+      "title": "Unboxing Story",
+      "body": "Buat naskah unboxing {{product}} untuk video {{duration}} detik.\n\nStyle: {{style}}\n\nSertakan:\n- Shot list (close-up, reveal, reaction)\n- Voiceover script\n- Momen 'wow' di detik keberapa\n- CTA di akhir\n\nPlatform: {{platform}}",
+      "category": "unboxing",
+      "variables": ["product", "duration", "style", "platform"]
+    },
+    {
+      "title": "Perbandingan Produk",
+      "body": "Bandingkan {{product_a}} vs {{product_b}}.\n\nKriteria: {{criteria}}\n\nFormat:\n- Tabel perbandingan singkat\n- Kapan pilih A\n- Kapan pilih B\n- Rekomendasi jujur\n- Link affiliate keduanya\n\nTarget: {{audience}}",
+      "category": "comparison",
+      "variables": ["product_a", "product_b", "criteria", "audience"]
+    },
+    {
+      "title": "Tutorial Cepat",
+      "body": "Buat tutorial {{duration}} detik: cara pakai {{product}} untuk {{use_case}}.\n\nStruktur:\n1. Hasil akhir (tunjukkan dulu)\n2. Langkah 1-3 (padat)\n3. Tips yang orang sering lewatkan\n4. CTA\n\nGaya: {{style}}",
+      "category": "tutorial",
+      "variables": ["product", "use_case", "duration", "style"]
+    },
+    {
+      "title": "Storytelling Affiliate",
+      "body": "Ceritakan kisah di balik {{product}}.\n\nNiche: {{niche}}\nEmosi: {{emotion}}\n\nAlur:\n- Situasi sebelum (masalah)\n- Titik balik (kenalan produk)\n- Sesudah (transformasi)\n- ajakan lembut\n\nJangan sebut harga di tengah cerita.",
+      "category": "storytelling",
+      "variables": ["product", "niche", "emotion"]
+    },
+    {
+      "title": "CTA Halus",
+      "body": "Tulis 5 CTA halus untuk produk {{product}}.\n\nKondisi: {{context}}\n\nSetiap CTA:\n- Maximum 12 kata\n- Tidak terasa dipaksa\n- Bikin orang penasaran, bukan tertekan\n\nContoh tone: {{tone}}",
+      "category": "cta",
+      "variables": ["product", "context", "tone"]
+    },
+    {
+      "title": "Konten Affiliate Harian",
+      "body": "Buat ide konten affiliate untuk {{platform}}.\n\nNiche: {{niche}}\nAudience: {{audience}}\n\nBeri:\n1. 5 ide hook berbeda\n2. 3 angle produk\n3. 1 ide seri (3 video bersambung)\n4. Judul yang clickable\n\nFormat output: tabel.",
+      "category": "affiliate",
+      "variables": ["platform", "niche", "audience"]
+    },
+    {
+      "title": "Video Pendek Vertikal",
+      "body": "Buat naskah video vertikal {{duration}} detik untuk {{product}}.\n\nHook: {{hook_type}}\n\nStruktur detik per detik:\n- 0-3s: hook visual\n- 3-{{mid}}s: demo/benefit\n- {{mid}}-{{end}}s: CTA\n\nSertakan teks overlay yang perlu muncul.",
+      "category": "affiliate",
+      "variables": ["product", "duration", "hook_type", "mid", "end"]
+    },
+    {
+      "title": "Listicle Affiliate",
+      "body": "Buat listicle: {{count}} {{product_type}} terbaik untuk {{audience}} di {{year}}.\n\nUntuk setiap item:\n- Nama + 1 kalimat kenapa\n- Harga range\n- Untuk siapa\n- Link affiliate placeholder\n\nTutup dengan rekomendasi #1 dan alasannya.",
+      "category": "affiliate",
+      "variables": ["count", "product_type", "audience", "year"]
+    },
+    {
+      "title": "FAQ Produk",
+      "body": "Buat 7 FAQ untuk {{product}}.\n\nNiche: {{niche}}\n\nFAQ harus:\n- Jawab keraguan sebelum beli\n- Tidak defensive\n- Jujur soal kekurangan\n-导向 ke link affiliate di akhir\n\nFormat: Q&A pendek.",
+      "category": "affiliate",
+      "variables": ["product", "niche"]
+    },
+    {
+      "title": "Before/After Transformation",
+      "body": "Buat konten before/after untuk {{product}}.\n\nProblem: {{problem}}\nSolution: {{product}}\n\nFormat:\n- Before: 3 pain point spesifik\n- Transition: momen pakai\n- After: 3 improvement konkret\n- CTA\n\nVisual suggestion untuk tiap bagian.",
+      "category": "affiliate",
+      "variables": ["product", "problem"]
+    },
+    {
+      "title": "Bundle Recommendation",
+      "body": "Buat rekomendasi bundle dari {{product_type}}.\n\nAudience: {{audience}}\nBudget: {{budget}}\n\nBeri:\n- 3 tier (hemat / menengah / premium)\n- Isi tiap tier\n- Kenapa tier itu masuk akal\n- Link affiliate\n\nNada: {{tone}}",
+      "category": "affiliate",
+      "variables": ["product_type", "audience", "budget", "tone"]
+    },
+    {
+      "title": "Trending Product Breakdown",
+      "body": "Bahas kenapa {{product}} sedang trending.\n\nNiche: {{niche}}\n\nAngle:\n1. Apa yang berubah\n2. Kenapa orang cari\n3. Apakah worth it\n4. Alternatif lebih murah\n5. CTA\n\nSertakan data/support kalau ada.",
+      "category": "affiliate",
+      "variables": ["product", "niche"]
+    },
+    {
+      "title": "Gift Guide",
+      "body": "Buat gift guide: {{count}} hadiah dari {{product_type}} untuk {{recipient}}.\n\nOccasion: {{occasion}}\nBudget: {{budget}}\n\nSetiap gift:\n- Nama\n- Kenapa cocok\n- Range harga\n- Link\n\nTutup dengan tips wrapping/presentation.",
+      "category": "affiliate",
+      "variables": ["count", "product_type", "recipient", "occasion", "budget"]
+    },
+    {
+      "title": "Seasonal Campaign",
+      "body": "Buat konten affiliate untuk {{season}}.\n\nProduk: {{products}}\nNiche: {{niche}}\n\nBeri:\n- 5 angle musiman\n- Hook untuk masing-masing\n- CTA dengan urgency musiman\n- Ide visual\n\nTone: {{tone}}",
+      "category": "affiliate",
+      "variables": ["season", "products", "niche", "tone"]
+    },
+    {
+      "title": "Objection Handler",
+      "body": "Handle keberatan umum tentang {{product}}.\n\nKeberatan:\n{{objections}}\n\nUntuk setiap keberatan:\n1. Validasi (jangan defensive)\n2. Reality check\n3. Solusi / alternatif\n4. Bukti kalau ada\n\nAkhiri dengan CTA halus.",
+      "category": "affiliate",
+      "variables": ["product", "objections"]
+    },
+    {
+      "title": "Micro-Influencer Script",
+      "body": "Buat script 30 detik untuk {{product}}.\n\nStyle: micro-influencer {{style}}\n\nStruktur:\n- 0-3s: langsung ke point\n- 3-20s: benefit nyata + demo\n- 20-30s: CTA + link\n\nSertakan teks overlay + shot direction.",
+      "category": "affiliate",
+      "variables": ["product", "style"]
+    },
+    {
+      "title": "Comparison Table Content",
+      "body": "Buat konten dari tabel perbandingan {{product_type}}.\n\nKriteria: {{criteria}}\n\nFormat:\n1. Tabel teks (readable di mobile)\n2. Narasi singkat per baris\n3. Winner per kriteria\n4. Overall recommendation\n5. Link affiliate\n\nAudience: {{audience}}",
+      "category": "comparison",
+      "variables": ["product_type", "criteria", "audience"]
+    },
+    {
+      "title": "Problem-Solution Framework",
+      "body": "Buat konten problem-solution untuk {{product}}.\n\nProblem utama: {{problem}}\n\nAlur:\n1. Problem (relatable, spesifik)\n2. Agitasi (kenapa iniganggu)\n3. Solusi perkenalkan produk\n4. Bukti (testimoni/data)\n5. CTA\n\nDurasi target: {{duration}} detik",
+      "category": "affiliate",
+      "variables": ["product", "problem", "duration"]
+    },
+    {
+      "title": "Social Proof Compilation",
+      "body": "Buat konten social proof untuk {{product}}.\n\nSumber: {{sources}}\n\nBentuk:\n1. 3 testimoni kuat\n2. Screenshot review (deskripsi)\n3. Angka/measurable result\n4. Why it matters\n5. CTA\n\nTone: {{tone}}",
+      "category": "affiliate",
+      "variables": ["product", "sources", "tone"]
+    },
+    {
+      "title": "Niche Authority Post",
+      "body": "Tulis post authority di niche {{niche}} yang menyebut {{product}}.\n\nPositioning: {{stance}}\n\nStruktur:\n1. Hot take / opini kuat\n2. Support dengan 3 poin\n3. Di mana produk masuk\n4. Undangan diskusi\n\nJangan jualan langsung. Biarkan produk jadi jawaban.",
+      "category": "affiliate",
+      "variables": ["niche", "product", "stance"]
+    },
+    {
+      "title": "Weekly Roundup",
+      "body": "Buat weekly roundup: {{count}} produk affiliate terbaik minggu ini.\n\nNiche: {{niche}}\n\nSetiap produk:\n- Nama + 1 kalimat\n- Kenapa minggu ini\n- Harga\n- Link\n\nTutup dengan: mana yang paling worth it dan kenapa.",
+      "category": "affiliate",
+      "variables": ["count", "niche"]
+    },
+    {
+      "title": "Series Teaser",
+      "body": "Buat teaser untuk seri 3 video tentang {{product}}.\n\nVideo 1: {{ep1_topic}}\nVideo 2: {{ep2_topic}}\nVideo 3: {{ep3_topic}}\n\nBuat:\n- Hook untuk masing-masing episode\n- Cliffhanger di akhir ep 1 & 2\n- CTA follow untuk lanjut\n- Judul seri yang bikin penasaran",
+      "category": "affiliate",
+      "variables": ["product", "ep1_topic", "ep2_topic", "ep3_topic"]
+    },
+    {
+      "title": "Price Anchor Content",
+      "body": "Buat konten yang anchor harga {{product}}.\n\nHarga: {{price}}\nKompetitor: {{competitors}}\n\nAngle:\n1. Kenapa harga ini masuk akal\n2. Cost per use (kalau applicable)\n3. Apa yang hilang kalau pilih murah\n4. Kapan worth it bayar lebih\n5. CTA\n\nAudience: {{audience}}",
+      "category": "affiliate",
+      "variables": ["product", "price", "competitors", "audience"]
+    }
+  ]
+}
