@@ -1,0 +1,13 @@
+.git
+.gitignore
+data
+web/node_modules
+web/dist
+bin/
+*.exe
+.env
+.env.example
+BLUEPRINT.md
+README.md
+Makefile
+deploy/Caddyfile

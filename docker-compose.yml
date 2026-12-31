@@ -1,0 +1,55 @@
+services:
+  app:
+    build: .
+    container_name: muse-studio
+    restart: unless-stopped
+    environment:
+      - MUSE_ENCRYPTION_KEY=${MUSE_ENCRYPTION_KEY}
+      - DB_PATH=/data/studio.db
+      - FILES_PATH=/data/files
+      - PORT=8080
+      - QUOTA_POLL_INTERVAL=${QUOTA_POLL_INTERVAL:-5m}
+    volumes:
+      - ./data:/data
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: muse-caddy
+    restart: unless-stopped
+    environment:
+      - BASIC_AUTH_HASH=${BASIC_AUTH_HASH}
+    ports:
+      - "8443:8443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+
+  backup:
+    image: alpine:3.21
+    container_name: muse-backup
+    restart: unless-stopped
+    volumes:
+      - ./data:/data
+    command: >
+      sh -c "while true; do
+        ts=$$(date +%Y%m%d-%H%M%S);
+        tar czf /data/backups/studio-$$ts.tar.gz /data/studio.db /data/files;
+        find /data/backups -name 'studio-*.tar.gz' -mtime +7 -delete;
+        sleep 86400;
+      done"
+
+volumes:
+  caddy_data:
+  caddy_config:

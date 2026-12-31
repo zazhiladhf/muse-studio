@@ -1,0 +1,18 @@
+{
+  "name": "Muse Studio",
+  "short_name": "Muse",
+  "description": "Kelola banyak akun Muse AI dan produksi konten affiliate",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0b",
+  "theme_color": "#0a0a0b",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
