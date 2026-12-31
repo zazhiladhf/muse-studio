@@ -1,5 +1,5 @@
 {
-	# Global options — auto-HTTPS kalau ada domain
+	# Global options
 	admin off
 }
 
@@ -14,21 +14,16 @@
 		reverse_proxy /api/ws app:8080
 	}
 
-	# Static React build (hashed assets, long cache)
+	# Static React build — di-serve dari container app, bukan caddy.
+	# Caddy tidak punya akses ke /app/web/dist, jadi proxy saja.
+	# Cache header ditambahkan di sini.
 	handle /assets/* {
-		root * /app/web/dist
-		file_server
-		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		reverse_proxy app:8080
+		header Cache-Control "public, max-age=31536000, immutable"
 	}
 
-	# API + SPA fallback
+	# API + SPA fallback — semuanya ke app
 	handle {
 		reverse_proxy app:8080
-		try_files {path} /index.html
-	}
-
-	# Single user — jangan anonymous di internet
-	basicauth {
-		zazhil {$BASIC_AUTH_HASH}
 	}
 }

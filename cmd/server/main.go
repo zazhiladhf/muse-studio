@@ -6,11 +6,12 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
-	"muse-studio/internal/api"
 	"muse-studio/internal/account"
+	"muse-studio/internal/api"
 	"muse-studio/internal/db"
 )
 
@@ -44,6 +45,26 @@ func main() {
 
 	// HTTP server
 	router := api.NewRouter(accMgr, database)
+
+	// Serve React build di /app/web/dist.
+	// Kenapa di Go, bukan Caddy? Container caddy tidak punya akses ke
+	// filesystem app. Satu container = satu sumber truth.
+	//
+	// SPA fallback: kalau file tidak ada, serve index.html supaya
+	// client-side routing (/accounts, /studio) tidak 404.
+	webDir := getenv("WEB_DIR", "./web/dist")
+	fileServer := http.FileServer(http.Dir(webDir))
+	router.Handle("/*", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Asset dengan hash (Vite) — serve langsung, ada di disk
+		path := filepath.Join(webDir, r.URL.Path)
+		if _, err := os.Stat(path); err == nil {
+			fileServer.ServeHTTP(w, r)
+			return
+		}
+		// Route SPA — serve index.html, biarkan React yang routing
+		http.ServeFile(w, r, filepath.Join(webDir, "index.html"))
+	}))
+
 	srv := &http.Server{
 		Addr:         ":" + port,
 		Handler:      router,
