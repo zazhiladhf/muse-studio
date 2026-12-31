@@ -31,7 +31,7 @@ func NewRouter(accMgr *account.Manager, database *db.DB) *chi.Mux {
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.Compress(5))
 
-	filesPath := getenv("FILES_PATH", "./data/files")
+	filesPath := getEnv("FILES_PATH", "./data/files")
 
 	h := &handlers{
 		accMgr:     accMgr,
