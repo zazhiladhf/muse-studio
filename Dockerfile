@@ -16,7 +16,8 @@ RUN for i in 1 2 3; do \
       go mod tidy && break || \
       { echo "tidy attempt $i failed, retrying..."; sleep 5; }; \
     done && \
-    CGO_ENABLED=0 go build -ldflags="-s -w" -o /build/muse-studio ./cmd/server
+    CGO_ENABLED=0 go build -ldflags="-s -w" -o /build/muse-studio ./cmd/server && \
+    CGO_ENABLED=0 go build -ldflags="-s -w" -o /build/muse-seed ./cmd/seed
 
 # ---- Stage 2: Build React ----
 FROM node:22-alpine AS web-builder
@@ -36,6 +37,9 @@ RUN apk add --no-cache ca-certificates tzdata wget
 WORKDIR /app
 
 COPY --from=go-builder /build/muse-studio ./muse-studio
+# Seed command ikut ke image — prompt di-embed ke binary (//go:embed),
+# jadi seed/prompts.json tidak perlu ikut.
+COPY --from=go-builder /build/muse-seed ./muse-seed
 COPY --from=web-builder /build/dist ./web/dist
 
 EXPOSE 8080
