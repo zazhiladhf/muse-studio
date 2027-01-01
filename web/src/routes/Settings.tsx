@@ -14,7 +14,7 @@ export default function Settings() {
       systemApi.health().catch(() => null),
     ])
       .then(([p, h]) => {
-        setProxies(p)
+        setProxies(p ?? [])
         setHealth(h?.status === 'ok' ? 'OK' : '—')
       })
       .finally(() => setLoading(false))

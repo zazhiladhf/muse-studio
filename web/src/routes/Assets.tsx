@@ -9,11 +9,11 @@ export default function Assets() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    // Backend belum serve list global assets — stub.
-    // Saat API siap: setAssets(await assetsApi.list())
-    setAssets([])
-    setError(null)
-    setLoading(false)
+    assetsApi
+      .list()
+      .then((data) => setAssets(data ?? []))
+      .catch((e) => setError((e as Error).message))
+      .finally(() => setLoading(false))
   }, [])
 
   const filtered = assets.filter((a) => filter === 'all' || a.type === filter)

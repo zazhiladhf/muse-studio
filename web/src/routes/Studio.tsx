@@ -23,12 +23,12 @@ export default function Studio() {
   useEffect(() => {
     promptsApi
       .list(category === 'all' ? undefined : category)
-      .then(setPrompts)
+      .then((data) => setPrompts(data ?? []))
       .catch((e) => setError((e as Error).message))
       .finally(() => setLoading(false))
   }, [category])
 
-  const activeAccount = accounts.find((a) => a.id === activeId)
+  const activeAccount = (accounts ?? []).find((a) => a.id === activeId)
 
   return (
     <div className="space-y-6">

@@ -140,6 +140,9 @@ export const projectsApi = {
 // --- Assets ---
 
 export const assetsApi = {
+  list: (projectId?: string) =>
+    request<Asset[]>(`/assets${projectId ? `?project=${projectId}` : ''}`),
+
   get: (id: string) => request<Asset>(`/assets/${id}`),
 
   update: (id: string, data: Partial<{ rating: number; postedUrl: string }>) =>

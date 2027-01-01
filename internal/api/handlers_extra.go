@@ -21,6 +21,9 @@ func (h *handlers) listProxies(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	if proxies == nil {
+		proxies = []proxy.Proxy{}
+	}
 	writeJSON(w, http.StatusOK, proxies)
 }
 
@@ -126,6 +129,9 @@ func (h *handlers) listPrompts(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	if prompts == nil {
+		prompts = []prompt.Prompt{}
+	}
 	writeJSON(w, http.StatusOK, prompts)
 }
 
@@ -226,6 +232,9 @@ func (h *handlers) promptCategories(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
+	}
+	if cats == nil {
+		cats = []string{}
 	}
 	writeJSON(w, http.StatusOK, cats)
 }

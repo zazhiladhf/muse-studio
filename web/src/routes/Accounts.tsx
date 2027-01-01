@@ -5,6 +5,7 @@ import type { Account } from '../types'
 export default function Accounts() {
   const { accounts, activeId, loading, error, activate, refresh, remove, add, load } = useStore()
   const [showAdd, setShowAdd] = useState(false)
+  const accs = accounts ?? []
 
   return (
     <div className="space-y-6">
@@ -12,7 +13,7 @@ export default function Accounts() {
         <div>
           <h2 className="text-lg font-semibold">Akun Muse</h2>
           <p className="text-sm text-ink-400 mt-0.5">
-            {accounts.length} akun terdaftar
+            {accs.length} akun terdaftar
           </p>
         </div>
         <button onClick={() => setShowAdd(true)} className="btn-primary">
@@ -29,7 +30,7 @@ export default function Accounts() {
         </div>
       )}
 
-      {loading && accounts.length === 0 && (
+      {loading && accs.length === 0 && (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
             <div key={i} className="card p-4 animate-pulse">
@@ -40,13 +41,13 @@ export default function Accounts() {
         </div>
       )}
 
-      {accounts.length === 0 && !loading && (
+      {accs.length === 0 && !loading && (
         <EmptyState onAdd={() => setShowAdd(true)} />
       )}
 
-      {accounts.length > 0 && (
+      {accs.length > 0 && (
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {accounts.map((a) => (
+          {accs.map((a) => (
             <AccountCard
               key={a.id}
               account={a}

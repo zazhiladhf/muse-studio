@@ -32,9 +32,10 @@ export const useStore = create<AppState>((set, get) => ({
         accountsApi.list(),
         accountsApi.quotaSummary(),
       ])
-      const active = accounts.find((a) => a.isActive)
+      const accs = accounts ?? []
+      const active = accs.find((a) => a.isActive)
       set({
-        accounts,
+        accounts: accs,
         summary,
         activeId: active?.id ?? null,
         loading: false,

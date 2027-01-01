@@ -50,6 +50,9 @@ func (h *handlers) listAccounts(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	if accounts == nil {
+		accounts = []account.Account{}
+	}
 	writeJSON(w, http.StatusOK, accounts)
 }
 
