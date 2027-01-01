@@ -55,6 +55,10 @@ func NewRouter(accMgr *account.Manager, database *db.DB) *chi.Mux {
 		r.Post("/backup/export", h.exportBackup)
 		r.Post("/backup/import", h.importBackup)
 
+		// Auth — device flow
+		r.Post("/auth/device/start", h.deviceStart)
+		r.Post("/auth/device/poll", h.devicePoll)
+
 		// Accounts
 		r.Route("/accounts", func(r chi.Router) {
 			r.Get("/", h.listAccounts)

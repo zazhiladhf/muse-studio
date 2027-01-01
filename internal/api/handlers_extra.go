@@ -7,7 +7,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"muse-studio/internal/account"
 	"muse-studio/internal/asset"
+	authpkg "muse-studio/internal/auth"
 	"muse-studio/internal/project"
 	"muse-studio/internal/prompt"
 	"muse-studio/internal/proxy"
@@ -430,6 +432,84 @@ func (h *handlers) assetFile(w http.ResponseWriter, r *http.Request) {
 
 func (h *handlers) assetThumbnail(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// --- Auth (device flow) ---
+
+// deviceStart kicks off the OAuth device flow.
+// Returns user_code + verification_uri so the frontend can show it.
+func (h *handlers) deviceStart(w http.ResponseWriter, r *http.Request) {
+	da, err := authpkg.StartDeviceFlow(r.Context())
+	if err != nil {
+		writeErr(w, http.StatusBadGateway, err.Error())
+		return
+	}
+
+	interval := da.Interval
+	if interval <= 0 {
+		interval = 5
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"deviceCode":              da.DeviceCode,
+		"userCode":                da.UserCode,
+		"verificationUri":         da.VerificationURI,
+		"verificationUriComplete": da.VerificationURIComplete,
+		"expiresIn":               da.ExpiresIn,
+		"interval":                interval,
+	})
+}
+
+// devicePoll checks if the user approved the device flow.
+// If approved, creates an account with the access_token.
+func (h *handlers) devicePoll(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		DeviceCode string `json:"deviceCode"`
+		Name       string `json:"name"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeErr(w, http.StatusBadRequest, "bad json")
+		return
+	}
+	if req.DeviceCode == "" {
+		writeErr(w, http.StatusBadRequest, "deviceCode required")
+		return
+	}
+
+	token, err := authpkg.PollDeviceToken(r.Context(), req.DeviceCode)
+	if err != nil {
+		writeErr(w, http.StatusBadGateway, err.Error())
+		return
+	}
+
+	// Still pending — user hasn't approved yet
+	if token == nil {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"status": "pending",
+		})
+		return
+	}
+
+	// Approved — create account
+	name := req.Name
+	if name == "" {
+		name = "Akun " + token.AccessToken[:8]
+	}
+
+	created, err := h.accMgr.Create(r.Context(), account.Account{
+		Name:        name,
+		AccessToken: token.AccessToken,
+		AuthMethod:  "device",
+	})
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status":  "approved",
+		"account": created,
+	})
 }
 
 // --- System ---

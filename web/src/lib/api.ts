@@ -157,6 +157,26 @@ export const assetsApi = {
   thumbUrl: (id: string) => `/api/assets/${id}/thumbnail`,
 }
 
+// --- Auth (device flow) ---
+
+export const authApi = {
+  start: () =>
+    request<{
+      deviceCode: string
+      userCode: string
+      verificationUri: string
+      verificationUriComplete: string
+      expiresIn: number
+      interval: number
+    }>('/auth/device/start', { method: 'POST' }),
+
+  poll: (deviceCode: string, name: string) =>
+    request<{ status: 'pending' | 'approved'; account?: Account }>(
+      '/auth/device/poll',
+      { method: 'POST', body: JSON.stringify({ deviceCode, name }) },
+    ),
+}
+
 // --- System ---
 
 export const systemApi = {

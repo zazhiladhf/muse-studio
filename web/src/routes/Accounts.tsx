@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../stores/useStore'
+import { authApi } from '../lib/api'
 import type { Account } from '../types'
 
 export default function Accounts() {
@@ -220,24 +221,68 @@ function AddAccountModal({
   onClose: () => void
   onAdd: (data: { name: string; accessToken: string; authMethod?: string }) => Promise<void>
 }) {
+  const [tab, setTab] = useState<'device' | 'token'>('device')
   const [name, setName] = useState('')
   const [token, setToken] = useState('')
-  const [authMethod, setAuthMethod] = useState<'device' | 'apikey'>('device')
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
-  const submit = async () => {
+  // Device flow state
+  const [deviceCode, setDeviceCode] = useState<string | null>(null)
+  const [userCode, setUserCode] = useState<string | null>(null)
+  const [verifyUrl, setVerifyUrl] = useState<string | null>(null)
+  const [polling, setPolling] = useState(false)
+
+  const submitToken = async () => {
     if (!name.trim() || !token.trim()) return
     setSaving(true)
     setErr(null)
     try {
-      await onAdd({ name: name.trim(), accessToken: token.trim(), authMethod })
+      await onAdd({ name: name.trim(), accessToken: token.trim(), authMethod: 'apikey' })
       onClose()
     } catch (e) {
       setErr((e as Error).message)
     } finally {
       setSaving(false)
     }
+  }
+
+  const startDeviceFlow = async () => {
+    setSaving(true)
+    setErr(null)
+    try {
+      const res = await authApi.start()
+      setDeviceCode(res.deviceCode)
+      setUserCode(res.userCode)
+      setVerifyUrl(res.verificationUriComplete || res.verificationUri)
+      // Auto-open verification URL
+      window.open(verifyUrl || '', '_blank')
+      // Start polling
+      setPolling(true)
+      pollDevice(res.deviceCode)
+    } catch (e) {
+      setErr((e as Error).message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const pollDevice = (code: string) => {
+    const interval = setInterval(async () => {
+      try {
+        const res = await authApi.poll(code, name.trim() || undefined)
+        if (res.status === 'approved' && res.account) {
+          clearInterval(interval)
+          setPolling(false)
+          onClose()
+        }
+      } catch {
+        // Network error — keep polling
+      }
+    }, 3000)
+
+    // Timeout after 5 minutes
+    setTimeout(() => clearInterval(interval), 300000)
   }
 
   return (
@@ -251,6 +296,24 @@ function AddAccountModal({
       >
         <h3 className="font-semibold">Tambah akun</h3>
 
+        {/* Tabs */}
+        <div className="flex gap-1 p-1 bg-ink-800 rounded-lg">
+          {(['device', 'token'] as const).map((t) => (
+            <button
+              key={t}
+              onClick={() => { setTab(t); setDeviceCode(null); setPolling(false) }}
+              className={`flex-1 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                tab === t
+                  ? 'bg-ink-600 text-white'
+                  : 'text-ink-400 hover:text-ink-200'
+              }`}
+            >
+              {t === 'device' ? 'Login email' : 'Paste token'}
+            </button>
+          ))}
+        </div>
+
+        {/* Name field (shared) */}
         <div>
           <label className="block text-xs text-ink-400 mb-1.5">Nama</label>
           <input
@@ -262,46 +325,72 @@ function AddAccountModal({
           />
         </div>
 
-        <div>
-          <label className="block text-xs text-ink-400 mb-1.5">Access token</label>
-          <textarea
-            className="input font-mono text-xs resize-none"
-            rows={3}
-            placeholder="tempel token dari Muse..."
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs text-ink-400 mb-1.5">Auth method</label>
-          <div className="flex gap-2">
-            {(['device', 'apikey'] as const).map((m) => (
+        {tab === 'device' ? (
+          <>
+            {!deviceCode ? (
               <button
-                key={m}
-                onClick={() => setAuthMethod(m)}
-                className={`flex-1 py-2 rounded-lg text-xs font-medium transition-colors ${
-                  authMethod === m
-                    ? 'bg-accent text-white'
-                    : 'bg-ink-800 text-ink-300 hover:bg-ink-700'
-                }`}
+                onClick={startDeviceFlow}
+                disabled={saving || !name.trim()}
+                className="btn-primary w-full"
               >
-                {m === 'device' ? 'Device login' : 'API key'}
+                {saving ? 'Membuka...' : 'Login dengan Meta'}
               </button>
-            ))}
-          </div>
-        </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="card p-4 bg-accent/5 border-accent/20 text-center">
+                  <p className="text-xs text-ink-400 mb-1">Kode verifikasi</p>
+                  <p className="text-2xl font-mono font-bold tracking-widest text-accent">
+                    {userCode}
+                  </p>
+                  <p className="text-xs text-ink-400 mt-2">
+                    Buka link di bawah, login, lalu masukkan kode ini
+                  </p>
+                </div>
+
+                {verifyUrl && (
+                  <a
+                    href={verifyUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block text-center text-xs text-accent underline"
+                  >
+                    {verifyUrl}
+                  </a>
+                )}
+
+                {polling && (
+                  <div className="flex items-center justify-center gap-2 text-xs text-ink-400">
+                    <div className="w-3 h-3 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+                    Menunggu approval...
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <div>
+              <label className="block text-xs text-ink-400 mb-1.5">Access token</label>
+              <textarea
+                className="input font-mono text-xs resize-none"
+                rows={3}
+                placeholder="tempel token dari Muse..."
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+              />
+            </div>
+
+            <button
+              onClick={submitToken}
+              disabled={saving || !name.trim() || !token.trim()}
+              className="btn-primary w-full"
+            >
+              {saving ? 'Menyimpan...' : 'Tambah'}
+            </button>
+          </>
+        )}
 
         {err && <p className="text-xs text-bad">{err}</p>}
-
-        <div className="flex gap-2 pt-2">
-          <button onClick={onClose} className="btn-ghost flex-1">
-            Batal
-          </button>
-          <button onClick={submit} disabled={saving || !name.trim() || !token.trim()} className="btn-primary flex-1">
-            {saving ? 'Menyimpan...' : 'Tambah'}
-          </button>
-        </div>
       </div>
     </div>
   )
