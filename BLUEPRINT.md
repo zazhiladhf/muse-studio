@@ -675,6 +675,7 @@ Kalau `./data` nggak di-mount:
 | Assets handler | ✅ Save/Open/Update/Delete |
 | Proxy handler | ✅ CRUD + health check |
 | Prompt handler | ✅ CRUD + Categories |
+| Device flow (login email) | ✅ OAuth RFC 8628 — auth.meta.com |
 | Generate (Muse API) | ⏳ Stub — butuh implement |
 | Cuan dashboard | ⏳ Fase 3 |
 | Batch pipeline | ⏳ Fase 4 |
