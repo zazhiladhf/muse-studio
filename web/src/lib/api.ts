@@ -170,7 +170,7 @@ export const authApi = {
       interval: number
     }>('/auth/device/start', { method: 'POST' }),
 
-  poll: (deviceCode: string, name: string) =>
+  poll: (deviceCode: string, name?: string) =>
     request<{ status: 'pending' | 'approved'; account?: Account }>(
       '/auth/device/poll',
       { method: 'POST', body: JSON.stringify({ deviceCode, name }) },
